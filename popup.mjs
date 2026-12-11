@@ -116,7 +116,7 @@ function showUpd(info) {
   $('updText').textContent = `有新版 ${info.latest}` + (info.notes ? `：${info.notes}` : '');
   $('updBtn').textContent = `更新到 ${info.latest}`;
 }
-chrome.runtime.sendMessage({ type: 'checkUpdate' }, showUpd);
+chrome.runtime.sendMessage({ type: 'checkUpdate', force: true }, showUpd);
 $('chkUpd').addEventListener('click', (e) => {
   e.preventDefault();
   $('chkUpd').textContent = '檢查中…';
