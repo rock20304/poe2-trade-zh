@@ -1,0 +1,14 @@
+.rc-item { padding: 6px 8px; margin: 5px 0; background: #2a231a; border: 1px solid #4a3b22; border-radius: 5px; cursor: pointer; }
+.rc-item:hover { background: #3a2f20; border-color: #a8884c; }
+.rc-busy { opacity: .6; cursor: wait; }
+.rc-went { opacity: .7; }
+.rc-head { display: flex; gap: 6px; align-items: baseline; }
+.rc-no { color: #f0c674; font-weight: bold; min-width: 10px; }
+.rc-title { flex: 1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-price { color: #f0c674; white-space: nowrap; }
+.rc-sub { font-size: 12px; color: #9c8f78; }
+.rc-mods { font-size: 12px; color: #8fb3d9; white-space: pre-wrap; margin-top: 2px; }
+.rc-msg { font-size: 12px; color: #8fd18f; }
+.rc-msg:empty { display: none; }
+.rc-fail { color: #f08a6c; }
+.rc-empty { font-size: 12px; color: #9c8f78; padding: 6px 0; }

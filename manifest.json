@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "PoE2 交易網站繁體中文化",
+  "short_name": "PoE2 交易中文",
+  "version": "0.4.0",
+  "description": "把 pathofexile.com 的 PoE2 交易網站換成繁體中文（台服官方翻譯）；即時搜尋有新物品時發 Windows 和 Telegram 通知，一鍵前往藏身處。",
+  "permissions": ["storage", "notifications", "offscreen"],
+  "host_permissions": ["https://pathofexile.tw/*", "https://api.telegram.org/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.pathofexile.com/trade2/*"],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.pathofexile.com/trade2/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "commands": {
+    "travel-latest": {
+      "suggested_key": { "default": "Ctrl+Shift+1" },
+      "description": "前往最新那件物品的賣家藏身處",
+      "global": true
+    },
+    "show-recent": {
+      "suggested_key": { "default": "Ctrl+Shift+2" },
+      "description": "叫出「最近的通知」視窗（點一筆就前往那件的藏身處）",
+      "global": true
+    }
+  },
+  "action": { "default_popup": "popup.html", "default_title": "PoE2 交易中文" },
+  "icons": { "48": "icon48.png", "128": "icon128.png" }
+}

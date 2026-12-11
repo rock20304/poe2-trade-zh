@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="recent.css">
+<style>
+  body { width: 340px; margin: 0; padding: 14px; font: 14px/1.6 "Microsoft JhengHei", sans-serif; background: #1b1712; color: #e8dcc4; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: #f0c674; }
+  h2 { font-size: 14px; margin: 14px 0 6px; color: #f0c674; border-top: 1px solid #4a3b22; padding-top: 10px; }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #332b20; }
+  .row b { font-weight: normal; color: #fff; }
+  .ok { color: #8fd18f; } .warn { color: #f0a35c; }
+  label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+  input[type=text] { width: 100%; box-sizing: border-box; padding: 5px; background: #2a231a; color: #f0e0c0; border: 1px solid #5a4a30; border-radius: 4px; font: inherit; font-size: 12px; }
+  input[type=number] { width: 52px; padding: 3px; background: #2a231a; color: #f0e0c0; border: 1px solid #5a4a30; border-radius: 4px; }
+  button { width: 100%; padding: 7px; margin-top: 6px; background: #4a3b22; color: #f0e0c0; border: 1px solid #7a6238; border-radius: 4px; cursor: pointer; font: inherit; }
+  button:hover { background: #5c4a2b; }
+  .sndrow { display: flex; align-items: center; gap: 5px; margin: 2px 0 6px 26px; }
+  .sndrow input[type=range] { width: 90px; }
+  select { background: #2a231a; color: #f0e0c0; border: 1px solid #5a4a30; border-radius: 4px; }
+  button.mini { width: auto; margin: 0; padding: 2px 8px; }
+  .two { display: flex; gap: 6px; } .two button { flex: 1; }
+  .small { font-size: 12px; color: #9c8f78; }
+  #missed { margin-top: 6px; max-height: 110px; overflow: auto; font-size: 12px; color: #b9a98a; white-space: pre-wrap; }
+  .danger { color: #f08a6c; }
+  details summary { cursor: pointer; color: #c9b48a; }
+</style>
+</head>
+<body>
+  <h1>PoE2 交易網站中文</h1>
+  <label><input type="checkbox" id="on"> 開啟中文（改完請重新整理網頁）</label>
+  <div class="row"><span>中文資料更新時間</span><b id="tw">—</b></div>
+  <div class="row"><span>詞綴篩選</span><b id="stats">—</b></div>
+  <div class="row"><span>搜尋結果詞綴</span><b id="mods">—</b></div>
+  <details><summary class="small">還沒翻到的詞綴／重新抓中文</summary>
+    <div id="missed"></div>
+    <button id="refresh">重新抓中文資料</button>
+  </details>
+
+  <h2>新物品通知</h2>
+  <div class="row"><span>正在盯的即時搜尋</span><b id="live">—</b></div>
+  <label><input type="checkbox" id="win"> Windows 通知（按通知就前往藏身處）</label>
+  <label><input type="checkbox" id="tg"> 手機 Telegram 通知</label>
+  <label><input type="checkbox" id="sound"> 提示音「叮」（響亮高音）</label>
+  <div class="small sndrow">音量 <input type="range" id="volume" min="10" max="100" step="5"> <span id="volTxt"></span>
+    響 <select id="times"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select> 聲
+    <button id="dingTest" class="mini">試聽</button></div>
+  <div class="small">快捷鍵 <b id="key">Ctrl+Shift+1</b>：前往最新那件的藏身處</div>
+  <div class="small">快捷鍵 <b id="key2">Ctrl+Shift+2</b>：叫出最近的通知，點一筆就去</div>
+  <div class="small">（要在遊戲中也能按，請到 chrome://extensions/shortcuts 把兩個都改成「全域」）</div>
+
+  <details id="tgbox"><summary class="small">Telegram 設定</summary>
+    <div class="small">1. 機器人金鑰（BotFather 給的那串）</div>
+    <input type="text" id="tgToken" placeholder="123456789:AA...">
+    <div class="small">2. 在 Telegram 對你的機器人傳一句話，再按「抓我的帳號」</div>
+    <input type="text" id="tgChat" placeholder="會自動填">
+    <div class="two"><button id="tgFind">抓我的帳號</button><button id="tgTest">傳測試訊息</button></div>
+    <div id="tgMsg" class="small"></div>
+  </details>
+
+  <label class="danger"><input type="checkbox" id="auto"> 全自動前往藏身處（有被官方停權的風險）</label>
+  <div class="small">全自動間隔 <input type="number" id="cooldown" min="10" max="600"> 秒，每小時最多 <input type="number" id="maxHour" min="1" max="60"> 次</div>
+
+  <h2>最近的通知 <span class="small">點一筆就前往那件的藏身處</span></h2>
+  <div id="recent"></div>
+<script src="recent-list.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
