@@ -113,6 +113,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     alertCfg().then((c) => playDing(c, true)).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e.message || e) }));
     return true;
   }
+  if (msg && msg.type === 'checkUpdate') {
+    checkUpdate(msg.force).then(reply);
+    return true;
+  }
+  if (msg && msg.type === 'doUpdate') {
+    doUpdate().then(reply, (e) => reply({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
   if (msg && msg.type === 'travelOne') {
     travelOne(msg.id).then(reply);
     return true;
@@ -307,3 +315,147 @@ chrome.commands.onCommand.addListener((cmd) => {
 
 // 一安裝就先抓，第一次開網頁才不會來不及
 chrome.runtime.onInstalled.addListener(() => { getTW(true); });
+
+// ====================== 自動更新 ======================
+// 新版放在 GitHub。外掛把新檔案「下載」蓋掉自己的資料夾（所以外掛資料夾要放在「下載」資料夾裡），再自己重新載入。
+const UPDATE_BASE = 'https://raw.githubusercontent.com/rock20304/poe2-trade-zh/main/';
+const UPDATE_DIR = 'poe2-trade-zh';
+
+async function updateBase() {
+  const { updateBase } = await chrome.storage.local.get('updateBase'); // 測試用，可以換來源
+  return updateBase || UPDATE_BASE;
+}
+
+function isNewer(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
+
+async function fetchList() {
+  const r = await fetch((await updateBase()) + 'files.json?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(`更新網站回應 ${r.status}`);
+  return r.json();
+}
+
+async function checkUpdate(force) {
+  const { updInfo } = await chrome.storage.local.get('updInfo');
+  const current = chrome.runtime.getManifest().version;
+  if (!force && updInfo && updInfo.current === current && Date.now() - updInfo.time < 3600e3) return updInfo;
+  const info = { time: Date.now(), current };
+  try {
+    const j = await fetchList();
+    info.latest = j.version;
+    info.notes = j.notes || '';
+    info.available = isNewer(j.version, current);
+  } catch (e) {
+    info.error = String(e.message || e);
+  }
+  await chrome.storage.local.set({ updInfo: info });
+  chrome.action.setBadgeText({ text: info.available ? '新' : '' });
+  chrome.action.setBadgeBackgroundColor({ color: '#c0392b' });
+  return info;
+}
+
+function toB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function waitDownload(id) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = async () => {
+      const [d] = await chrome.downloads.search({ id });
+      if (!d || d.state !== 'in_progress' || Date.now() - t0 > 20000) return resolve(d || { state: 'missing' });
+      setTimeout(tick, 150);
+    };
+    tick();
+  });
+}
+
+// 寫一個檔案到「下載\poe2-trade-zh\」；keep=true 時先不從下載清單移除（之後要刪檔）
+async function writeFile(rel, bytes, keep) {
+  const id = await chrome.downloads.download({
+    url: 'data:application/octet-stream;base64,' + toB64(bytes),
+    filename: `${UPDATE_DIR}/${rel}`,
+    conflictAction: 'overwrite',
+    saveAs: false,
+  });
+  const d = await waitDownload(id);
+  if (d.state !== 'complete') {
+    try { await chrome.downloads.cancel(id); } catch (_) {}
+    chrome.downloads.erase({ id });
+    throw new Error(`${rel} 寫不進去（${d.error || d.danger || d.state}）`);
+  }
+  if (!keep) chrome.downloads.erase({ id });
+  return { id, path: d.filename };
+}
+
+async function removeWritten(id) {
+  try { await chrome.downloads.removeFile(id); } catch (_) {}
+  chrome.downloads.erase({ id });
+}
+
+let updating = false;
+async function doUpdate() {
+  if (updating) return { ok: false, error: '正在更新中' };
+  updating = true;
+  try { chrome.downloads.setUiOptions({ enabled: false }); } catch (_) {} // 不要跳一堆下載提示
+  try {
+    const list = await fetchList();
+    const current = chrome.runtime.getManifest().version;
+    if (!isNewer(list.version, current)) return { ok: false, error: `已經是最新版（${current}）` };
+
+    // 1. 先全部下載到記憶體，一個都不少才開始蓋
+    const base = await updateBase();
+    const files = [];
+    for (const f of list.files) {
+      const r = await fetch(base + f.path.split('/').map(encodeURIComponent).join('/') + '?v=' + list.version, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`下載 ${f.path} 失敗（${r.status}）`);
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      if (f.size != null && bytes.length !== f.size) throw new Error(`${f.path} 下載不完整，請稍後再試`);
+      files.push({ path: f.path, bytes });
+    }
+
+    // 2. 確認外掛資料夾真的在「下載」裡：寫一個小檔，再從外掛裡讀讀看
+    const token = String(Math.random()).slice(2);
+    const probe = await writeFile('_update_check.txt', new TextEncoder().encode(token), true);
+    let here = '';
+    try { here = await (await fetch(chrome.runtime.getURL('_update_check.txt') + '?t=' + Date.now())).text(); } catch (_) {}
+    await removeWritten(probe.id);
+    if (here.trim() !== token) {
+      const want = probe.path.replace(/[\\/][^\\/]+$/, '');
+      return { ok: false, error: `外掛資料夾要放在「${want}」才能自動更新（現在放在別的地方）。請照說明書搬過去，這次先手動更新。` };
+    }
+
+    // 3. 蓋檔案：manifest.json 最後寫，中途失敗下次還會再更新一次
+    files.sort((a, b) => (a.path === 'manifest.json') - (b.path === 'manifest.json'));
+    for (const f of files) await writeFile(f.path, f.bytes);
+
+    await chrome.storage.local.set({ updDone: { from: current, to: list.version, time: Date.now() } });
+    chrome.action.setBadgeText({ text: '' });
+    setTimeout(() => chrome.runtime.reload(), 800); // 重新載入外掛，換成新版
+    return { ok: true, version: list.version };
+  } finally {
+    try { chrome.downloads.setUiOptions({ enabled: true }); } catch (_) {}
+    updating = false;
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async (d) => {
+  if (d.reason !== 'update') return;
+  const { updDone } = await chrome.storage.local.get('updDone');
+  if (!updDone || updDone.to !== chrome.runtime.getManifest().version) return;
+  await chrome.storage.local.remove('updDone');
+  chrome.notifications.create({
+    type: 'basic', iconUrl: 'icon128.png', priority: 1,
+    title: `外掛已更新到 ${updDone.to}`,
+    message: '交易網頁請重新整理一次，新版才會生效。',
+  });
+});
+chrome.runtime.onStartup.addListener(() => { checkUpdate(true); });

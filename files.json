@@ -1,0 +1,90 @@
+{
+ "version": "0.5.0",
+ "notes": "加入自動更新",
+ "files": [
+  {
+   "path": "LICENSE-ExiledExchange2.txt",
+   "size": 1095
+  },
+  {
+   "path": "NOTICE.md",
+   "size": 540
+  },
+  {
+   "path": "README.md",
+   "size": 5059
+  },
+  {
+   "path": "background.mjs",
+   "size": 18845
+  },
+  {
+   "path": "bridge.mjs",
+   "size": 3627
+  },
+  {
+   "path": "icon128.png",
+   "size": 837
+  },
+  {
+   "path": "icon48.png",
+   "size": 394
+  },
+  {
+   "path": "inject.mjs",
+   "size": 20022
+  },
+  {
+   "path": "manifest.json",
+   "size": 1444
+  },
+  {
+   "path": "offscreen.html",
+   "size": 115
+  },
+  {
+   "path": "offscreen.mjs",
+   "size": 1569
+  },
+  {
+   "path": "popup.html",
+   "size": 4857
+  },
+  {
+   "path": "popup.mjs",
+   "size": 6156
+  },
+  {
+   "path": "recent-list.mjs",
+   "size": 3338
+  },
+  {
+   "path": "recent.css",
+   "size": 836
+  },
+  {
+   "path": "recent.html",
+   "size": 652
+  },
+  {
+   "path": "recent.mjs",
+   "size": 424
+  },
+  {
+   "path": "data/ee_items.json",
+   "size": 137243
+  },
+  {
+   "path": "data/ee_lines.json",
+   "size": 385646
+  },
+  {
+   "path": "data/props.json",
+   "size": 3022
+  },
+  {
+   "path": "data/ui.json",
+   "size": 2378
+  }
+ ]
+}

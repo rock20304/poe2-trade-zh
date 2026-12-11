@@ -107,3 +107,27 @@ $('refresh').addEventListener('click', () => {
 });
 render();
 poe2zhRecent($('recent'), { max: 8, onDone: (ok) => { if (ok) setTimeout(() => window.close(), 400); } });
+
+// ---------- 自動更新 ----------
+$('ver').textContent = 'v' + chrome.runtime.getManifest().version;
+function showUpd(info) {
+  if (!info || !info.available) { $('updBox').hidden = true; return; }
+  $('updBox').hidden = false;
+  $('updText').textContent = `有新版 ${info.latest}` + (info.notes ? `：${info.notes}` : '');
+  $('updBtn').textContent = `更新到 ${info.latest}`;
+}
+chrome.runtime.sendMessage({ type: 'checkUpdate' }, showUpd);
+$('updBtn').addEventListener('click', () => {
+  $('updBtn').disabled = true;
+  $('updBtn').textContent = '更新中，請稍候…';
+  chrome.runtime.sendMessage({ type: 'doUpdate' }, (r) => {
+    if (r && r.ok) {
+      $('updText').textContent = `已更新到 ${r.version}。外掛會自己重新載入，交易網頁請重新整理一次。`;
+      $('updBtn').hidden = true;
+    } else {
+      $('updText').textContent = '更新失敗：' + ((r && r.error) || '不明原因');
+      $('updBtn').disabled = false;
+      $('updBtn').textContent = '再試一次';
+    }
+  });
+});
