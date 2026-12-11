@@ -19,6 +19,7 @@
   .sndrow input[type=range] { width: 90px; }
   select { background: #2a231a; color: #f0e0c0; border: 1px solid #5a4a30; border-radius: 4px; }
   button.mini { width: auto; margin: 0; padding: 2px 8px; }
+  .chk { color: #9c8f78; float: right; font-weight: normal; }
   .upd { background: #3a2a12; border: 1px solid #c09040; border-radius: 5px; padding: 6px 8px; margin-bottom: 8px; }
   .upd button { margin-top: 4px; background: #8a5a1a; }
   .two { display: flex; gap: 6px; } .two button { flex: 1; }
@@ -29,7 +30,7 @@
 </style>
 </head>
 <body>
-  <h1>PoE2 交易網站中文 <span class="small" id="ver"></span></h1>
+  <h1>PoE2 交易網站中文 <span class="small" id="ver"></span> <a href="#" id="chkUpd" class="small chk">檢查更新</a></h1>
   <div id="updBox" class="upd" hidden>
     <div id="updText"></div>
     <button id="updBtn">更新</button>

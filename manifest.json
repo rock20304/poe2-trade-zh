@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name": "PoE2 交易網站繁體中文化",
   "short_name": "PoE2 交易中文",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "把 pathofexile.com 的 PoE2 交易網站換成繁體中文（台服官方翻譯）；即時搜尋有新物品時發 Windows 和 Telegram 通知，一鍵前往藏身處。",
   "permissions": ["storage", "notifications", "offscreen", "downloads", "downloads.ui"],
-  "host_permissions": ["https://pathofexile.tw/*", "https://api.telegram.org/*", "https://raw.githubusercontent.com/*"],
+  "host_permissions": ["https://pathofexile.tw/*", "https://api.telegram.org/*", "https://raw.githubusercontent.com/*", "https://api.github.com/*"],
   "background": { "service_worker": "background.mjs" },
   "content_scripts": [
     {

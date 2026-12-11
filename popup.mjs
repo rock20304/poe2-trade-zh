@@ -117,6 +117,15 @@ function showUpd(info) {
   $('updBtn').textContent = `更新到 ${info.latest}`;
 }
 chrome.runtime.sendMessage({ type: 'checkUpdate' }, showUpd);
+$('chkUpd').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('chkUpd').textContent = '檢查中…';
+  chrome.runtime.sendMessage({ type: 'checkUpdate', force: true }, (info) => {
+    showUpd(info);
+    $('chkUpd').textContent = info && info.error ? '查不到，稍後再試'
+      : info && info.available ? '有新版' : '已經是最新版';
+  });
+});
 $('updBtn').addEventListener('click', () => {
   $('updBtn').disabled = true;
   $('updBtn').textContent = '更新中，請稍候…';

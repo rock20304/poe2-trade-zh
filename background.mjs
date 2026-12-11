@@ -321,10 +321,6 @@ chrome.runtime.onInstalled.addListener(() => { getTW(true); });
 const UPDATE_BASE = 'https://raw.githubusercontent.com/rock20304/poe2-trade-zh/main/';
 const UPDATE_DIR = 'poe2-trade-zh';
 
-async function updateBase() {
-  const { updateBase } = await chrome.storage.local.get('updateBase'); // 測試用，可以換來源
-  return updateBase || UPDATE_BASE;
-}
 
 function isNewer(a, b) {
   const x = String(a).split('.').map(Number);
@@ -335,8 +331,22 @@ function isNewer(a, b) {
   return false;
 }
 
-async function fetchList() {
-  const r = await fetch((await updateBase()) + 'files.json?t=' + Date.now(), { cache: 'no-store' });
+// GitHub 的 main 網址會留舊檔幾分鐘：先問最新一版的編號，整版檔案都從那個編號拿，才不會新舊混在一起
+async function resolveBase() {
+  const { updateBase: custom } = await chrome.storage.local.get('updateBase');
+  if (custom) return custom;
+  try {
+    const r = await fetch('https://api.github.com/repos/rock20304/poe2-trade-zh/commits/main', {
+      headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store',
+    });
+    const sha = (await r.text()).trim();
+    if (r.ok && /^[0-9a-f]{40}$/.test(sha)) return UPDATE_BASE.replace('/main/', `/${sha}/`);
+  } catch (_) {}
+  return UPDATE_BASE;
+}
+
+async function fetchList(base) {
+  const r = await fetch((base || (await resolveBase())) + 'files.json?t=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error(`更新網站回應 ${r.status}`);
   return r.json();
 }
@@ -407,12 +417,12 @@ async function doUpdate() {
   updating = true;
   try { chrome.downloads.setUiOptions({ enabled: false }); } catch (_) {} // 不要跳一堆下載提示
   try {
-    const list = await fetchList();
+    const base = await resolveBase();
+    const list = await fetchList(base);
     const current = chrome.runtime.getManifest().version;
     if (!isNewer(list.version, current)) return { ok: false, error: `已經是最新版（${current}）` };
 
     // 1. 先全部下載到記憶體，一個都不少才開始蓋
-    const base = await updateBase();
     const files = [];
     for (const f of list.files) {
       const r = await fetch(base + f.path.split('/').map(encodeURIComponent).join('/') + '?v=' + list.version, { cache: 'no-store' });
