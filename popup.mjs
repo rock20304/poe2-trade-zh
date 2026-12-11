@@ -129,14 +129,17 @@ $('chkUpd').addEventListener('click', (e) => {
 $('updBtn').addEventListener('click', () => {
   $('updBtn').disabled = true;
   $('updBtn').textContent = '更新中，請稍候…';
+  $('updText').textContent = '更新中，大約 10～20 秒。如果跳出「另存新檔」視窗，請按「取消」。';
   chrome.runtime.sendMessage({ type: 'doUpdate' }, (r) => {
     if (r && r.ok) {
       $('updText').textContent = `已更新到 ${r.version}。外掛會自己重新載入，交易網頁請重新整理一次。`;
       $('updBtn').hidden = true;
     } else {
       $('updText').textContent = '更新失敗：' + ((r && r.error) || '不明原因');
+      $('dlSet').hidden = !(r && r.askWhere);
       $('updBtn').disabled = false;
       $('updBtn').textContent = '再試一次';
     }
   });
 });
+$('dlSet').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://settings/downloads' }));

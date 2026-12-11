@@ -376,12 +376,12 @@ function toB64(bytes) {
   return btoa(s);
 }
 
-function waitDownload(id) {
+function waitDownload(id, limit) {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const tick = async () => {
       const [d] = await chrome.downloads.search({ id });
-      if (!d || d.state !== 'in_progress' || Date.now() - t0 > 20000) return resolve(d || { state: 'missing' });
+      if (!d || d.state !== 'in_progress' || Date.now() - t0 > (limit || 20000)) return resolve(d || { state: 'missing' });
       setTimeout(tick, 150);
     };
     tick();
@@ -389,17 +389,19 @@ function waitDownload(id) {
 }
 
 // 寫一個檔案到「下載\poe2-trade-zh\」；keep=true 時先不從下載清單移除（之後要刪檔）
-async function writeFile(rel, bytes, keep) {
+async function writeFile(rel, bytes, keep, limit) {
   const id = await chrome.downloads.download({
     url: 'data:application/octet-stream;base64,' + toB64(bytes),
     filename: `${UPDATE_DIR}/${rel}`,
     conflictAction: 'overwrite',
     saveAs: false,
   });
-  const d = await waitDownload(id);
+  const d = await waitDownload(id, limit);
   if (d.state !== 'complete') {
     try { await chrome.downloads.cancel(id); } catch (_) {}
     chrome.downloads.erase({ id });
+    // 幾個字的小檔 8 秒還沒寫完 → 是 Chrome 在跳「另存新檔」視窗等人選位置
+    if (limit && d.state === 'in_progress') throw Object.assign(new Error('ask'), { askWhere: true });
     throw new Error(`${rel} 寫不進去（${d.error || d.danger || d.state}）`);
   }
   if (!keep) chrome.downloads.erase({ id });
@@ -434,7 +436,16 @@ async function doUpdate() {
 
     // 2. 確認外掛資料夾真的在「下載」裡：寫一個小檔，再從外掛裡讀讀看
     const token = String(Math.random()).slice(2);
-    const probe = await writeFile('_update_check.txt', new TextEncoder().encode(token), true);
+    let probe;
+    try {
+      probe = await writeFile('_update_check.txt', new TextEncoder().encode(token), true, 8000);
+    } catch (e) {
+      if (!e.askWhere) throw e;
+      return {
+        ok: false, askWhere: true,
+        error: '你的 Chrome 開了「下載前詢問每個檔案的儲存位置」，外掛沒辦法自己更新。如果有跳出存檔視窗，按「取消」；再按下面的按鈕把這個設定關掉，回來按一次更新。更新完要再打開也可以。',
+      };
+    }
     let here = '';
     try { here = await (await fetch(chrome.runtime.getURL('_update_check.txt') + '?t=' + Date.now())).text(); } catch (_) {}
     await removeWritten(probe.id);
