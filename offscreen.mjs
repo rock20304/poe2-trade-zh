@@ -40,6 +40,9 @@ function ding(volume) {
     o.start(t);
     o.stop(t + decay + 0.05);
   }
+  setTimeout(() => {
+    try { boost.disconnect(); comp.disconnect(); master.disconnect(); } catch (_) {}
+  }, 2200);
 }
 
 chrome.runtime.onMessage.addListener((msg) => {

@@ -43,9 +43,9 @@
     const tw = d.tw || {};
     const P = {
       tw,
-      items: d.items || {},
-      props: Object.assign({}, d.props || {}),
-      ui: Object.assign({}, d.ui || {}),
+      items: Object.assign(Object.create(null), d.items || {}),
+      props: Object.assign(Object.create(null), d.props || {}),
+      ui: Object.assign(Object.create(null), d.ui || {}),
       tpl: new Map(), // key -> [{re, zh}]
     };
     // 先用內建（EE2）整句，之後讀到官方資料表會插到前面優先用
@@ -238,7 +238,7 @@
       for (const f of g.filters || []) {
         const k = `${g.id}|${f.id}`;
         if (f.text && tw.fText && tw.fText[k]) {
-          if (!D.props[f.text]) D.props[f.text] = tw.fText[k];
+          if (tw.fText[k] !== f.text && !D.props[f.text]) D.props[f.text] = tw.fText[k];
           f.text = tw.fText[k];
           report.filtersDone++;
         }
@@ -247,7 +247,7 @@
           const z = tw.fOpt && tw.fOpt[`${k}|${o.id}`];
           if (z) {
             // 物品種類（Body Armour → 胸甲）也會出現在搜尋結果的物品卡上
-            if (f.id === 'category' && o.text && !D.props[o.text]) D.props[o.text] = z;
+            if (f.id === 'category' && o.text && z !== o.text && !D.props[o.text]) D.props[o.text] = z;
             o.text = z;
           }
         }
@@ -358,15 +358,24 @@
   let liveOpen = 0;
   let lastLiveMsg = 0;
 
+  function addLiveId(id) {
+    if (typeof id !== 'string') return;
+    liveIds.add(id);
+    if (liveIds.size > 2000) {
+      const first = liveIds.values().next().value;
+      if (first !== undefined) liveIds.delete(first);
+    }
+  }
+
   function collectIds(m) {
     if (!m || typeof m !== 'object') return;
-    for (const id of Array.isArray(m.new) ? m.new : []) if (typeof id === 'string') liveIds.add(id);
+    for (const id of Array.isArray(m.new) ? m.new : []) addLiveId(id);
     // 有些版本把編號包在 JWT 裡：{"result": "xxx.yyy.zzz"}
     if (typeof m.result === 'string' && m.result.split('.').length === 3) {
       try {
         const p = JSON.parse(atob(m.result.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
         collectIds(p);
-        for (const v of Object.values(p)) if (Array.isArray(v)) v.forEach((x) => typeof x === 'string' && liveIds.add(x));
+        for (const v of Object.values(p)) if (Array.isArray(v)) v.forEach(addLiveId);
       } catch (_) { /* 看不懂就靠時間判斷 */ }
     }
   }
@@ -488,16 +497,26 @@
   // ---------- 畫面上固定的字（按鈕、標題） ----------
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE']);
   function uiZh(s) {
+    if (!s) return null;
     const t = s.trim();
     if (!t || t.length > 60) return null;
-    return D.ui[t] || D.props[t] || D.items[t] || null;
+    const z = D.ui[t] || D.props[t] || D.items[t] || null;
+    return z && z !== t ? z : null;
+  }
+  function replaceText(n) {
+    const cur = n.nodeValue;
+    if (!cur) return;
+    const z = uiZh(cur);
+    if (!z) return;
+    const next = cur.replace(cur.trim(), () => z);
+    if (next !== cur) n.nodeValue = next;
   }
   function walk(root) {
+    if (!root) return;
     if (root.nodeType === 3) {
       const p = root.parentNode;
       if (!p || SKIP.has(p.nodeName)) return;
-      const z = uiZh(root.nodeValue);
-      if (z) root.nodeValue = root.nodeValue.replace(root.nodeValue.trim(), z);
+      replaceText(root);
       return;
     }
     if (root.nodeType !== 1) return;
@@ -508,26 +527,31 @@
       if (n.nodeType === 1) { fixAttrs(n); continue; }
       const p = n.parentNode;
       if (!p || SKIP.has(p.nodeName)) continue;
-      const z = uiZh(n.nodeValue);
-      if (z) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), z);
+      replaceText(n);
     }
   }
   function fixAttrs(el) {
+    if (!el || !el.getAttribute) return;
     for (const a of ['placeholder', 'title']) {
-      const v = el.getAttribute && el.getAttribute(a);
-      if (v) { const z = uiZh(v); if (z) el.setAttribute(a, z); }
+      const v = el.getAttribute(a);
+      if (v) {
+        const z = uiZh(v);
+        if (z && z !== v) el.setAttribute(a, z);
+      }
     }
   }
   function startDom() {
     const go = () => {
       walk(document.body);
-      new MutationObserver((ms) => {
+      const mo = new MutationObserver((ms) => {
         for (const m of ms) {
           if (m.type === 'characterData') walk(m.target);
           else if (m.type === 'attributes') fixAttrs(m.target);
           else m.addedNodes.forEach(walk);
         }
-      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+        mo.takeRecords(); // 丟掉自己改出來的變動，避免陷入無窮迴圈
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
     };
     if (document.body) go();
     else document.addEventListener('DOMContentLoaded', go, { once: true });

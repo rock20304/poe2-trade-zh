@@ -1,6 +1,6 @@
 {
- "version": "0.5.3",
- "notes": "Chrome 開了「下載前詢問儲存位置」時，會告訴你要關哪個設定，不會一直跳存檔視窗",
+ "version": "0.5.4",
+ "notes": "修正搜尋盾牌或打開物品分類時網頁卡死當機的問題",
  "files": [
   {
    "path": "LICENSE-ExiledExchange2.txt",
@@ -32,7 +32,7 @@
   },
   {
    "path": "inject.mjs",
-   "size": 20022
+   "size": 20596
   },
   {
    "path": "manifest.json",
@@ -44,7 +44,7 @@
   },
   {
    "path": "offscreen.mjs",
-   "size": 1569
+   "size": 1687
   },
   {
    "path": "popup.html",
